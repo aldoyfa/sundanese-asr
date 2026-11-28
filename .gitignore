@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+outputs/
+checkpoints/
+*.arpa
+*.bin
+.ipynb_checkpoints/

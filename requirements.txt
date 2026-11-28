@@ -1,0 +1,8 @@
+torch
+transformers>=5.0
+accelerate
+numpy
+jiwer
+gradio
+pyctcdecode
+# kenlm is optional (n-gram LM decoding): pip install https://github.com/kpu/kenlm/archive/master.zip

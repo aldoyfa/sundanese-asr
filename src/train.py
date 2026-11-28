@@ -1,0 +1,128 @@
+"""Fine-tune wav2vec 2.0 (XLS-R) with CTC on one fold.
+
+    python src/train.py --fold 1 --out outputs/fold1 --lr 3e-4 --epochs 30
+
+Train/validation/test speakers come from data/splits/fold{k}.csv; the vocabulary is
+built from the training text only. The best checkpoint (lowest validation WER) is
+saved to <out>/best together with the processor.
+"""
+import argparse
+import json
+import random
+from pathlib import Path
+
+import jiwer
+import numpy as np
+import torch
+from transformers import (Trainer, TrainingArguments, Wav2Vec2CTCTokenizer, Wav2Vec2FeatureExtractor,
+                          Wav2Vec2ForCTC, Wav2Vec2Processor)
+
+from common import CORPUS, SR, read_audio
+from vocab import build_vocab, fold_rows
+
+
+class Segments(torch.utils.data.Dataset):
+    def __init__(self, rows, processor, corpus, augment=False):
+        self.rows, self.proc, self.corpus, self.augment = rows, processor, corpus, augment
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, i):
+        r = self.rows[i]
+        a = read_audio(self.corpus / r["audio"], float(r["start"]), float(r["end"]))
+        if self.augment:
+            a = augment(a)
+        x = self.proc.feature_extractor(a, sampling_rate=SR).input_values[0]
+        return {"input_values": x, "labels": self.proc.tokenizer(r["text_norm"]).input_ids}
+
+
+def augment(a):
+    """Speed perturbation (0.9-1.1x) and white noise at 15-30 dB SNR, each with p=0.5."""
+    if random.random() < 0.5:
+        f = random.choice([0.9, 1.1])
+        a = np.interp(np.arange(0, len(a) - 1, f), np.arange(len(a)), a).astype(np.float32)
+    if random.random() < 0.5:
+        snr = random.uniform(15, 30)
+        noise = np.random.randn(len(a)).astype(np.float32)
+        a = a + noise * np.sqrt((a ** 2).mean() / 10 ** (snr / 10) + 1e-12)
+    return a
+
+
+class Collator:
+    def __init__(self, processor):
+        self.p = processor
+
+    def __call__(self, feats):
+        batch = self.p.feature_extractor.pad([{"input_values": f["input_values"]} for f in feats],
+                                             padding=True, return_tensors="pt")
+        labels = self.p.tokenizer.pad({"input_ids": [f["labels"] for f in feats]}, padding=True,
+                                      return_tensors="pt")["input_ids"]
+        batch["labels"] = labels.masked_fill(labels == self.p.tokenizer.pad_token_id, -100)
+        return batch
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fold", type=int, required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--corpus", default=str(CORPUS))
+    ap.add_argument("--model", default="facebook/wav2vec2-xls-r-300m")
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--epochs", type=float, default=30)
+    ap.add_argument("--batch", type=int, default=8)
+    ap.add_argument("--grad-accum", type=int, default=2)
+    ap.add_argument("--warmup", type=float, default=0.1)
+    ap.add_argument("--augment", action="store_true")
+    ap.add_argument("--no-freeze-feature-encoder", action="store_true")
+    ap.add_argument("--max-steps", type=int, default=-1, help="for smoke tests")
+    ap.add_argument("--seed", type=int, default=42)
+    a = ap.parse_args()
+    random.seed(a.seed)
+    np.random.seed(a.seed)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    train, val = fold_rows(a.fold, "train"), fold_rows(a.fold, "val")
+    vocab = build_vocab(r["text_norm"] for r in train)
+    (out / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False, indent=1), encoding="utf-8")
+    tok = Wav2Vec2CTCTokenizer(str(out / "vocab.json"), unk_token="[UNK]", pad_token="[PAD]", word_delimiter_token="|")
+    fe = Wav2Vec2FeatureExtractor(feature_size=1, sampling_rate=SR, padding_value=0.0, do_normalize=True,
+                                  return_attention_mask=True)
+    proc = Wav2Vec2Processor(feature_extractor=fe, tokenizer=tok)
+
+    model = Wav2Vec2ForCTC.from_pretrained(
+        a.model, attention_dropout=0.1, hidden_dropout=0.1, feat_proj_dropout=0.0, layerdrop=0.05,
+        mask_time_prob=0.05, ctc_loss_reduction="mean", pad_token_id=tok.pad_token_id, vocab_size=len(tok))
+    if not a.no_freeze_feature_encoder:
+        model.freeze_feature_encoder()
+    model.gradient_checkpointing_enable()
+
+    def metrics(pred):
+        ids = pred.predictions.argmax(-1)
+        label_ids = np.where(pred.label_ids == -100, tok.pad_token_id, pred.label_ids)
+        hyp, ref = tok.batch_decode(ids), tok.batch_decode(label_ids, group_tokens=False)
+        keep = [i for i, r in enumerate(ref) if r.strip()]
+        return {"wer": jiwer.wer([ref[i] for i in keep], [hyp[i] for i in keep]),
+                "cer": jiwer.cer([ref[i] for i in keep], [hyp[i] for i in keep])}
+
+    args = TrainingArguments(
+        output_dir=str(out / "checkpoints"), per_device_train_batch_size=a.batch,
+        per_device_eval_batch_size=a.batch, gradient_accumulation_steps=a.grad_accum,
+        learning_rate=a.lr, num_train_epochs=a.epochs, max_steps=a.max_steps, warmup_steps=a.warmup,
+        eval_strategy="epoch", save_strategy="epoch", save_total_limit=2, load_best_model_at_end=True,
+        metric_for_best_model="wer", greater_is_better=False, fp16=torch.cuda.is_available(),
+        logging_steps=10, report_to="none", seed=a.seed, remove_unused_columns=False,
+        gradient_checkpointing=True)
+    trainer = Trainer(model=model, args=args, data_collator=Collator(proc), compute_metrics=metrics,
+                      train_dataset=Segments(train, proc, Path(a.corpus), a.augment),
+                      eval_dataset=Segments(val, proc, Path(a.corpus)))
+    trainer.train()
+    trainer.save_model(str(out / "best"))
+    proc.save_pretrained(str(out / "best"))
+    (out / "log_history.json").write_text(json.dumps(trainer.state.log_history, indent=1), encoding="utf-8")
+    print("saved", out / "best")
+
+
+if __name__ == "__main__":
+    main()
