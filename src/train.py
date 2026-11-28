@@ -14,7 +14,7 @@ from pathlib import Path
 import jiwer
 import numpy as np
 import torch
-from transformers import (Trainer, TrainingArguments, Wav2Vec2CTCTokenizer, Wav2Vec2FeatureExtractor,
+from transformers import (EarlyStoppingCallback, Trainer, TrainingArguments, Wav2Vec2CTCTokenizer, Wav2Vec2FeatureExtractor,
                           Wav2Vec2ForCTC, Wav2Vec2Processor)
 
 from common import CORPUS, SR, read_audio, read_csv
@@ -69,6 +69,7 @@ def main():
     ap.add_argument("--corpus", default=str(CORPUS))
     ap.add_argument("--extra", help="extra training manifest, e.g. data/manifest_k04.csv (train only)")
     ap.add_argument("--k04", default="", help="folder of group 4's corpus (for --extra)")
+    ap.add_argument("--patience", type=int, default=5, help="stop after N epochs without val WER improvement (0 = off)")
     ap.add_argument("--resume", action="store_true", help="continue from the last checkpoint in <out>/checkpoints")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--model", default="facebook/wav2vec2-xls-r-300m")
@@ -124,6 +125,7 @@ def main():
         gradient_checkpointing=True, dataloader_num_workers=a.workers)
     trainer = Trainer(model=model, args=args, data_collator=Collator(proc), compute_metrics=metrics,
                       train_dataset=Segments(train, proc, roots, a.augment),
+                      callbacks=[EarlyStoppingCallback(early_stopping_patience=a.patience)] if a.patience else None,
                       eval_dataset=Segments(val, proc, roots))
     ckpts = list((out / "checkpoints").glob("checkpoint-*"))
     trainer.train(resume_from_checkpoint=True if a.resume and ckpts else None)
