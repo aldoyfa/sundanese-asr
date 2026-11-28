@@ -16,6 +16,8 @@ Course project IF4071 Speech Processing (ITB), Phase 2, Group 6.
 | `src/split.py` | Speaker-independent folds -> `data/splits/`, `docs/splits.md` |
 | `src/vocab.py` | Character vocabulary from a fold's training text |
 | `src/train.py` | Fine-tune XLS-R with CTC on one fold |
+| `src/import_k04.py` | Import group 4's corpus as extra training data (E7) |
+| `src/infer_whisper.py` | Whisper Sundanese without training, same output format (E8) |
 | `src/infer.py` | Decode audio files or a fold's split (greedy or KenLM beam search) |
 | `src/build_lm.py` | 4-gram KenLM from a fold's training text |
 | `src/evaluate.py` | WER/CER, per speaker and source, confusions, examples |
@@ -58,7 +60,14 @@ The corpus is expected at `../sundanese-corpus`, or set `SUNDA_CORPUS=/path/to/c
    ```
    Optional n-gram LM: `python src/build_lm.py --fold 1 --out outputs/fold1`, then add
    `--lm outputs/fold1/lm.arpa` to `infer.py` (needs `lmplz`, `kenlm` and `pyctcdecode`).
-5. **Demo.** `python demo/app.py --model outputs/fold1/best`
+5. **Extra data from group 4 (E7).** Download their corpus (`dataset_K04`), then
+   ```bash
+   python src/import_k04.py --k04 /path/to/dataset_K04
+   python src/train.py --fold 1 --out outputs/fold1_k04 --extra data/manifest_k04.csv --k04 /path/to/dataset_K04
+   ```
+   Their speakers are prefixed `K04_` and only enter the training set; validation and test
+   stay with our own speakers, so scores remain comparable.
+6. **Demo.** `python demo/app.py --model outputs/fold1/best`
 
 ## Experiments
 
@@ -74,7 +83,8 @@ The corpus is expected at `../sundanese-corpus`, or set `SUNDA_CORPUS=/path/to/c
 | E7 | Own corpus vs corpus pooled with partner groups |
 | E8 | Whisper Sundanese (`saddadnabbil/whisper-medium-sundanese`) without training, as an external reference |
 
-Results are written to `results/`.
+Results are written to `results/`. The Colab notebook `notebooks/colab_train.ipynb` runs one fold,
+all folds, the E1-E4 sweep, E8 and a results table, saving everything to Google Drive.
 
 ## References and external code
 

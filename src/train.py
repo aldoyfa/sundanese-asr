@@ -17,20 +17,20 @@ import torch
 from transformers import (Trainer, TrainingArguments, Wav2Vec2CTCTokenizer, Wav2Vec2FeatureExtractor,
                           Wav2Vec2ForCTC, Wav2Vec2Processor)
 
-from common import CORPUS, SR, read_audio
+from common import CORPUS, SR, read_audio, read_csv
 from vocab import build_vocab, fold_rows
 
 
 class Segments(torch.utils.data.Dataset):
-    def __init__(self, rows, processor, corpus, augment=False):
-        self.rows, self.proc, self.corpus, self.augment = rows, processor, corpus, augment
+    def __init__(self, rows, processor, roots, augment=False):
+        self.rows, self.proc, self.roots, self.augment = rows, processor, roots, augment
 
     def __len__(self):
         return len(self.rows)
 
     def __getitem__(self, i):
         r = self.rows[i]
-        a = read_audio(self.corpus / r["audio"], float(r["start"]), float(r["end"]))
+        a = read_audio(self.roots[r.get("root") or "own"] / r["audio"], float(r["start"]), float(r["end"]))
         if self.augment:
             a = augment(a)
         x = self.proc.feature_extractor(a, sampling_rate=SR).input_values[0]
@@ -67,6 +67,10 @@ def main():
     ap.add_argument("--fold", type=int, required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--corpus", default=str(CORPUS))
+    ap.add_argument("--extra", help="extra training manifest, e.g. data/manifest_k04.csv (train only)")
+    ap.add_argument("--k04", default="", help="folder of group 4's corpus (for --extra)")
+    ap.add_argument("--resume", action="store_true", help="continue from the last checkpoint in <out>/checkpoints")
+    ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--model", default="facebook/wav2vec2-xls-r-300m")
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--epochs", type=float, default=30)
@@ -84,6 +88,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     train, val = fold_rows(a.fold, "train"), fold_rows(a.fold, "val")
+    if a.extra:
+        train += [r for r in read_csv(a.extra) if r["usable"] == "1"]
+    roots = {"own": Path(a.corpus), "k04": Path(a.k04)}
+    print(f"train {len(train)} segments ({sum(float(r['duration']) for r in train) / 60:.1f} min), val {len(val)}")
     vocab = build_vocab(r["text_norm"] for r in train)
     (out / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False, indent=1), encoding="utf-8")
     tok = Wav2Vec2CTCTokenizer(str(out / "vocab.json"), unk_token="[UNK]", pad_token="[PAD]", word_delimiter_token="|")
@@ -113,11 +121,12 @@ def main():
         eval_strategy="epoch", save_strategy="epoch", save_total_limit=2, load_best_model_at_end=True,
         metric_for_best_model="wer", greater_is_better=False, fp16=torch.cuda.is_available(),
         logging_steps=10, report_to="none", seed=a.seed, remove_unused_columns=False,
-        gradient_checkpointing=True)
+        gradient_checkpointing=True, dataloader_num_workers=a.workers)
     trainer = Trainer(model=model, args=args, data_collator=Collator(proc), compute_metrics=metrics,
-                      train_dataset=Segments(train, proc, Path(a.corpus), a.augment),
-                      eval_dataset=Segments(val, proc, Path(a.corpus)))
-    trainer.train()
+                      train_dataset=Segments(train, proc, roots, a.augment),
+                      eval_dataset=Segments(val, proc, roots))
+    ckpts = list((out / "checkpoints").glob("checkpoint-*"))
+    trainer.train(resume_from_checkpoint=True if a.resume and ckpts else None)
     trainer.save_model(str(out / "best"))
     proc.save_pretrained(str(out / "best"))
     (out / "log_history.json").write_text(json.dumps(trainer.state.log_history, indent=1), encoding="utf-8")
