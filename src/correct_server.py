@@ -14,7 +14,20 @@ import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from common import CORPUS, MANIFEST, ROOT, SR, read_audio, read_csv, write_csv
+from common import CORPUS, MANIFEST, ROOT, SR, read_csv, write_csv
+
+
+def read_wav_segment(path, start, end):
+    with wave.open(str(path), "rb") as w:
+        w.setpos(int(start * SR))
+        frames = w.readframes(int((end - start) * SR))
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as out:
+            out.setnchannels(w.getnchannels())
+            out.setsampwidth(w.getsampwidth())
+            out.setframerate(w.getframerate())
+            out.writeframes(frames)
+        return buf.getvalue()
 
 PAGE = """<!doctype html><meta charset=utf-8><title>Koreksi transkrip</title>
 <style>body{font:16px system-ui;max-width:760px;margin:24px auto;padding:0 16px}
@@ -75,11 +88,8 @@ def main():
                 r = by_id.get(self.path[5:-4])
                 if not r:
                     return self.send(b"not found", "text/plain", 404)
-                pcm = (read_audio(Path(a.corpus) / r["audio"], float(r["start"]), float(r["end"])) * 32768).astype("<i2")
-                buf = io.BytesIO()
-                with wave.open(buf, "wb") as w:
-                    w.setnchannels(1), w.setsampwidth(2), w.setframerate(SR), w.writeframes(pcm.tobytes())
-                self.send(buf.getvalue(), "audio/wav")
+                wav_bytes = read_wav_segment(Path(a.corpus) / r["audio"], float(r["start"]), float(r["end"]))
+                self.send(wav_bytes, "audio/wav")
             else:
                 self.send(b"not found", "text/plain", 404)
 
