@@ -4,10 +4,8 @@
 
 Their layout: audio/<S..>/<file>.wav (already cut per utterance), annotation/annotation_<S..>.csv
 (File, Transkripsi, ...) and metadata/metadata_<S..>.csv (Gender, Quality, ...). Their speaker
-ids (S01-S11) clash with ours, so speakers become K04_S01 ... K04_S11. The folder S01_S02
-holds two speakers; the speaker is taken from the file name. Segments marked Reject are
-skipped. Output: data/manifest_k04.csv (same columns as manifest.csv, root=k04, audio relative
-to the K04 folder). These rows are only ever used for training, never for validation or test.
+ids (S01-S11) clash with ours, so speakers become K04_S01 ... K04_S11. Segments marked Reject,
+empty text, or outside [1.0, 20.0] s are skipped. Output: data/manifest_k04.csv (train only).
 """
 import argparse
 import re
@@ -29,8 +27,8 @@ def key(name):
 
 
 def clean_rows(path):
-    rows = read_csv(path)       # utf-8-sig is not needed: DictReader keys are stripped below
-    return [{(k or "").strip().lstrip("﻿"): (v or "").strip() for k, v in r.items()} for r in rows]
+    rows = read_csv(path)
+    return [{(k or "").strip().lstrip("\ufeff"): (v or "").strip() for k, v in r.items()} for r in rows]
 
 
 def duration(path):
@@ -45,7 +43,10 @@ def duration(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--k04", required=True)
-    root = Path(ap.parse_args().k04)
+    ap.add_argument("--out", default=str(OUT))
+    a = ap.parse_args()
+    root = Path(a.k04)
+
     audio = {}
     for p in (root / "audio").rglob("*"):
         if p.is_file() and p.suffix.lower() == ".wav" and key(p.name):
@@ -55,7 +56,8 @@ def main():
         for r in clean_rows(f):
             if key(r.get("File", "")):
                 meta[key(r["File"])] = r
-    rows, skipped = [], {"no audio": 0, "reject": 0, "bad format": 0, "empty text": 0}
+
+    rows, skipped = [], {"no audio": 0, "reject": 0, "bad format": 0, "empty text": 0, "bad dur": 0}
     for f in sorted((root / "annotation").glob("annotation_*.csv")):
         for r in clean_rows(f):
             k = key(r.get("File", ""))
@@ -72,9 +74,12 @@ def main():
             if dur is None:
                 skipped["bad format"] += 1
                 continue
+            if not (1.0 <= dur <= 20.0):
+                skipped["bad dur"] += 1
+                continue
             text = r.get("Transkripsi", "").strip('" ')
             norm = normalize(text)
-            if not norm:
+            if not norm or "[unclear]" in text or "[NAME]" in text:
                 skipped["empty text"] += 1
                 continue
             spk = f"K04_{k[0]}"
@@ -82,8 +87,9 @@ def main():
                 "segment_id": f"K04_{k[0]}_{k[1]}_{k[2]:04d}", "speaker": spk, "gender": m.get("Gender", ""),
                 "source": "spontaneous", "audio": str(audio[k].relative_to(root)), "start": "0.000",
                 "end": f"{dur:.3f}", "duration": f"{dur:.3f}", "text": text, "text_norm": norm,
-                "corrected": 0, "usable": int(dur >= 1.0), "root": "k04"})
-    write_csv(OUT, rows, FIELDS)
+                "corrected": 0, "usable": 1, "root": "k04"})
+
+    write_csv(a.out, rows, FIELDS)
     spk = sorted({r["speaker"] for r in rows})
     print(f"{len(rows)} segments, {sum(float(r['duration']) for r in rows) / 60:.1f} min, "
           f"{len(spk)} speakers: {', '.join(spk)}")

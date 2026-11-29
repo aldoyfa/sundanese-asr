@@ -16,17 +16,19 @@ def build_vocab(texts):
     return vocab
 
 
-def fold_rows(fold, split):
-    manifest = {r["segment_id"]: r for r in read_csv(MANIFEST)}
-    return [manifest[s["segment_id"]] for s in read_csv(SPLITS / f"fold{fold}.csv") if s["split"] == split]
+def fold_rows(fold, split, manifest_path=None):
+    manifest = {r["segment_id"]: r for r in read_csv(manifest_path or MANIFEST)}
+    return [manifest[s["segment_id"]] for s in read_csv(SPLITS / f"fold{fold}.csv")
+            if s["split"] == split and s["segment_id"] in manifest]
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fold", type=int, required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--manifest", default=str(MANIFEST))
     a = ap.parse_args()
-    vocab = build_vocab(r["text_norm"] for r in fold_rows(a.fold, "train"))
+    vocab = build_vocab(r["text_norm"] for r in fold_rows(a.fold, "train", a.manifest))
     Path(a.out).mkdir(parents=True, exist_ok=True)
     (Path(a.out) / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(vocab)} symbols: {''.join(k for k in vocab if len(k) == 1)}")

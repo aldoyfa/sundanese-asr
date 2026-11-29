@@ -4,8 +4,6 @@ import os
 import wave
 from pathlib import Path
 
-import numpy as np
-
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = Path(os.environ.get("SUNDA_CORPUS", ROOT.parent / "sundanese-corpus"))
 MANIFEST = ROOT / "data" / "manifest.csv"
@@ -28,6 +26,7 @@ def write_csv(path, rows, fields):
 
 def read_audio(path, start=0.0, end=None):
     """Float32 mono 16 kHz samples of path[start:end] (seconds)."""
+    import numpy as np
     with wave.open(str(path), "rb") as w:
         assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (SR, 1, 2), path
         w.setpos(int(start * SR))
