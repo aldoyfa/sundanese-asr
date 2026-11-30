@@ -29,8 +29,6 @@ def _logaddexp(a, b):
 
 
 class ArpaLM:
-    """Minimal ARPA n-gram scorer (log-base-e) for CTC prefix beam search."""
-
     def __init__(self, arpa_path):
         self.probs = {}
         self.backoffs = {}
@@ -74,8 +72,6 @@ class ArpaLM:
 
 
 class ArpaBeamDecoder:
-    """CTC prefix beam search with ARPA n-gram language model rescoring."""
-
     def __init__(self, labels, arpa_path, alpha=0.5, beta=1.0, top_k=6):
         self.labels = labels
         self.blank_id = labels.index("")
@@ -85,7 +81,6 @@ class ArpaBeamDecoder:
         self.top_k = top_k
 
     def decode(self, log_probs, beam_width=50):
-        # beams: prefix_str -> (p_blank, p_nonblank, lm_score, history_tuple)
         beams = {"": (0.0, -math.inf, 0.0, ("<s>",))}
         n_vocab = log_probs.shape[1]
         k = min(self.top_k, n_vocab)
@@ -113,10 +108,8 @@ class ArpaBeamDecoder:
                         continue
 
                     if c == last_c:
-                        # Repeated char without blank stays on same prefix
                         nb, nnb, nlm, nh = nxt.get(prefix, (-math.inf, -math.inf, lm_s, hist))
                         nxt[prefix] = (nb, _logaddexp(nnb, pnb + lp), nlm, nh)
-                        # Repeated char after blank extends prefix
                         if pb > -math.inf:
                             new_p = prefix + c
                             nb2, nnb2, nlm2, nh2 = nxt.get(new_p, (-math.inf, -math.inf, lm_s, hist))

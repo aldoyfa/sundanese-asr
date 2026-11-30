@@ -1,10 +1,7 @@
-"""Align prepared speaker scripts (../scripts/*.md, ../scripts-s05/*RealTranscript.txt)
-to ASR draft segments in data/manifest.csv -> data/corrections/00_script_aligned.csv.
+"""Align speaker scripts (../scripts/*.md, ../scripts-s05/*ExportTranscript.txt)
+to ASR draft segments -> data/corrections/00_script_aligned.csv.
 
     python src/align_scripts.py [--dry-run] [--min-sim 0.35]
-
-Only segments with clean monotonic alignment are written; segments already containing
-[NAME] or [unclear] are left untouched so privacy/QC filtering stays intact.
 """
 import argparse
 import difflib
@@ -31,7 +28,6 @@ SPEAKER_PREFIX_RE = re.compile(r"^\*\*([^:*]+?):?\*\*:?\s*")
 
 
 def parse_md_full(path):
-    """Return full speaker text from a markdown script (stripping headings & Pewawancara lines)."""
     lines = []
     skip_interviewer = False
     for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -60,7 +56,6 @@ def parse_md_full(path):
 
 
 def resolve_brackets(script_text, asr_text):
-    """Resolve template brackets like [énjing/siang/sonten] by matching against ASR text."""
     asr_norm = normalize(asr_text)
     asr_toks = set(asr_norm.split())
 
@@ -77,7 +72,6 @@ def resolve_brackets(script_text, asr_text):
 
 
 def align_words(asr_words, script_words):
-    """Monotonic word alignment combining exact SequenceMatcher blocks + fuzzy local anchors."""
     sm = difflib.SequenceMatcher(None, asr_words, script_words, autojunk=False)
     anchor = {}
     blocks = sm.get_matching_blocks()
@@ -85,7 +79,6 @@ def align_words(asr_words, script_words):
         for k in range(n):
             anchor[b + k] = a + k
 
-    # Refine gaps between exact anchors with fuzzy word matches (>= 0.72 similarity)
     prev_a = prev_b = 0
     for a, b, n in blocks:
         gap_a = asr_words[prev_a:a]
@@ -108,7 +101,6 @@ def align_words(asr_words, script_words):
 
 
 def align_file(script_raw, segs):
-    """Align script text to ordered segments of one audio file. Returns list of (seg, aligned_text, sim)."""
     asr_joined = " ".join(s["text_norm"] for s in segs)
     script_resolved = resolve_brackets(script_raw, asr_joined)
     sw = normalize(script_resolved).split()
@@ -130,7 +122,6 @@ def align_file(script_raw, segs):
 
     keys = sorted(anchor)
     first_k, last_k = keys[0], keys[-1]
-    # Bound leading/trailing script words to match ASR words before first_k / after last_k
     start_j = max(0, first_k - anchor[first_k] - 2)
     end_j = min(len(sw), last_k + (len(asr_words) - 1 - anchor[last_k]) + 3)
 

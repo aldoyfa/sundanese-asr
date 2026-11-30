@@ -1,9 +1,6 @@
-"""E8: Whisper Sundanese without any training on our data, scored on a fold's split.
+"""Whisper Sundanese zero-shot reference, scored on a fold's split.
 
     python src/infer_whisper.py --fold 1 --split test --out results/whisper_fold1_test.csv
-
-Same CSV format as infer.py, so evaluate.py works on it. Default model:
-saddadnabbil/whisper-medium-sundanese (Hugging Face), greedy decoding.
 """
 import argparse
 from pathlib import Path

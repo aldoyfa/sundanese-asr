@@ -1,15 +1,7 @@
-"""Comprehensive WER/CER evaluation and error analysis from prediction CSVs.
+"""Score prediction CSVs from infer.py (WER/CER, per-speaker, confusions, OOV, SNR).
 
     python src/evaluate.py results/fold1_test.csv ... results/fold5_test.csv
-    python src/evaluate.py results/exp/fold*/test.csv --json results/exp/summary.json --errors results/exp/errors.csv
-
-Outputs:
-- Pooled overall WER/CER and per-file (per-fold) mean +/- std
-- Breakdown by source (read vs spontaneous) and by speaker
-- Substitution / deletion / insertion breakdown + top word & character confusions
-- OOV vs in-vocabulary word error analysis (using other speakers in manifest.csv)
-- Acoustic quality (SNR) breakdown joined with documentation/qc_report.csv (if found)
-- Curated Markdown table of best, median, and worst utterances for the report
+    python src/evaluate.py results/exp/fold*/test.csv --json summary.json --errors errors.csv
 """
 import argparse
 import json
@@ -101,7 +93,6 @@ def main():
             summary[f"{key}:{k}"] = {"wer": kw, "cer": kc, "n": len(sub_rows)}
             print(f"  {k:12} WER {kw * 100:5.1f}%  CER {kc * 100:5.1f}%  (n={len(sub_rows)})")
 
-    # Word substitutions & deletions + character substitutions
     w_sub, w_del, c_sub = Counter(), Counter(), Counter()
     for ref_words, hyp_words, chunks in zip(w_out.references, w_out.hypotheses, w_out.alignments):
         for ch in chunks:
@@ -129,7 +120,6 @@ def main():
     for (r, h), n in c_sub.most_common(15):
         print(f"  {n:4}  {r} -> {h}")
 
-    # OOV analysis (words in test speaker not spoken by any other speaker in manifest)
     if Path(a.manifest).exists():
         mrows = [r for r in read_csv(a.manifest) if r["usable"] == "1"]
         words_by_spk = {}
@@ -157,7 +147,6 @@ def main():
             print(f"\nOOV analysis: in-vocab err {iv_err / iv_tot * 100:.1f}% ({iv_tot} words) | "
                   f"OOV err {oov_err / oov_tot * 100:.1f}% ({oov_tot} words)")
 
-    # Per-utterance scoring + QC SNR join
     qc = load_qc(a.corpus)
     utt_rows = []
     for r in rows:
@@ -183,7 +172,6 @@ def main():
                     bw, bc, _, _ = score(bucket)
                     print(f"  SNR {label:8}: WER {bw * 100:5.1f}%  CER {bc * 100:5.1f}%  (n={len(bucket)})")
 
-    # Curated examples table (best, 2 median, 2 worst)
     ordered = sorted(utt_rows, key=lambda u: (u["wer"], u["cer"]))
     n = len(ordered)
     picks = [ordered[0], ordered[n // 3], ordered[n // 2], ordered[int(n * 0.8)], ordered[-1]] if n >= 5 else ordered
