@@ -4,8 +4,9 @@ Automatic Speech Recognition for Sundanese, fine-tuned with CTC on `facebook/wav
 Course project **IF4071 Speech Processing (ITB)**, Phase 2, Group 6.
 
 - **Phase 1 Corpus:** https://github.com/aldoyfa/sundanese-corpus (10 speakers, 16 kHz mono 16-bit WAV)
-- **Partner Corpus (train-only pooling):** Group 4 (`dataset_K04`, 1,456 segments)
-- **Evaluation:** Speaker-independent 5-fold cross-validation ([docs/splits.md](docs/splits.md)), scored with WER and CER.
+- **Partner Corpus (train-only pooling):** Group 4 (`dataset_K04`, 1,142 usable segments / 78.0 min)
+- **Fine-tuned Models & Results (Google Drive):** https://drive.google.com/drive/folders/1U74DAKdxf_80ejOCEu9b6Hdyh_Fv6-q_
+- **Evaluation:** Speaker-independent 5-fold cross-validation ([docs/splits.md](docs/splits.md)), scored with WER and CER ([docs/results_and_error_analysis.md](docs/results_and_error_analysis.md)).
 
 ## Repository Layout
 
