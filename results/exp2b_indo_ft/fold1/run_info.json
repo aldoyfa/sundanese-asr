@@ -1,0 +1,50 @@
+{
+ "args": {
+  "fold": 1,
+  "out": "/content/runs/exp2b_indo_ft/fold1",
+  "corpus": "/content/sundanese-corpus",
+  "manifest": "/content/sundanese-asr/data/manifest.csv",
+  "extra": null,
+  "k04": "",
+  "model": "indonesian-nlp/wav2vec2-large-xlsr-indonesian",
+  "lr": 0.0002,
+  "epochs": 30.0,
+  "batch": 8,
+  "grad_accum": 2,
+  "warmup": 0.1,
+  "weight_decay": 0.005,
+  "layerdrop": 0.1,
+  "mask_time_prob": 0.05,
+  "mask_feature_prob": 0.0,
+  "patience": 0,
+  "augment": false,
+  "no_freeze_feature_encoder": false,
+  "resume": true,
+  "workers": 2,
+  "max_steps": -1,
+  "seed": 42
+ },
+ "train_segments": 481,
+ "train_minutes": 79.66,
+ "val_segments": 61,
+ "val_minutes": 9.61,
+ "vocab_size": 29,
+ "precision": "bf16",
+ "best_val": {
+  "eval_loss": 0.5514227151870728,
+  "eval_wer": 0.48659003831417624,
+  "eval_cer": 0.11695579182988249,
+  "eval_runtime": 1.8783,
+  "eval_samples_per_second": 32.476,
+  "eval_steps_per_second": 4.259,
+  "epoch": 19.0,
+  "step": 589
+ },
+ "env": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "transformers": "5.22.1",
+  "jiwer": "unknown",
+  "gpu": "NVIDIA L4"
+ }
+}

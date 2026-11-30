@@ -1,0 +1,50 @@
+{
+ "args": {
+  "fold": 5,
+  "out": "/content/runs/exp1_xlsr_own/fold5",
+  "corpus": "/content/sundanese-corpus",
+  "manifest": "/content/sundanese-asr/data/manifest.csv",
+  "extra": null,
+  "k04": "",
+  "model": "facebook/wav2vec2-xls-r-300m",
+  "lr": 0.0002,
+  "epochs": 30.0,
+  "batch": 8,
+  "grad_accum": 2,
+  "warmup": 0.1,
+  "weight_decay": 0.005,
+  "layerdrop": 0.1,
+  "mask_time_prob": 0.05,
+  "mask_feature_prob": 0.0,
+  "patience": 0,
+  "augment": false,
+  "no_freeze_feature_encoder": false,
+  "resume": true,
+  "workers": 2,
+  "max_steps": -1,
+  "seed": 42
+ },
+ "train_segments": 473,
+ "train_minutes": 77.6,
+ "val_segments": 78,
+ "val_minutes": 12.56,
+ "vocab_size": 30,
+ "precision": "bf16",
+ "best_val": {
+  "eval_loss": 0.7399252653121948,
+  "eval_wer": 0.47862595419847326,
+  "eval_cer": 0.139739056212657,
+  "eval_runtime": 2.4222,
+  "eval_samples_per_second": 32.202,
+  "eval_steps_per_second": 4.128,
+  "epoch": 28.0,
+  "step": 840
+ },
+ "env": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "transformers": "5.22.1",
+  "jiwer": "unknown",
+  "gpu": "NVIDIA L4"
+ }
+}
