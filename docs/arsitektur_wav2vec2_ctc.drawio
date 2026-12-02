@@ -1,0 +1,60 @@
+<mxfile host="app.diagrams.net" modified="2026-12-02T13:00:00.000Z" agent="draw.io" version="24.0.0">
+  <diagram id="asr-sunda-arch" name="Arsitektur wav2vec 2.0 + CTC">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="grp_w2v" value="wav2vec 2.0 — XLS-R 300M (~315M Parameter, Pretrained 128 Bahasa / 436rb Jam)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 4;fillColor=#f8fafc;strokeColor=#6c8ebf;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontFamily=Poppins;fontSize=13;fontStyle=1;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="380" y="80" width="760" height="220" as="geometry"/>
+        </mxCell>
+        <mxCell id="grp_dec" value="Decoding" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 4;fillColor=#f7fcf7;strokeColor=#82b366;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontFamily=Poppins;fontSize=13;fontStyle=1;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="80" width="215" height="220" as="geometry"/>
+        </mxCell>
+        <mxCell id="n1" value="&lt;b&gt;Input Audio&lt;/b&gt;&lt;br&gt;WAV 16 kHz&lt;br&gt;Mono, 16-bit&lt;br&gt;(2,85–14,99 dtk)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1.8;fontFamily=Poppins;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="140" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="n2" value="&lt;b&gt;Preprocessing&lt;/b&gt;&lt;br&gt;Normalisasi Audio&lt;br&gt;Mean 0, Varians 1&lt;br&gt;FeatureExtractor" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.8;fontFamily=Poppins;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="210" y="140" width="140" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="n3" value="&lt;b&gt;Feature Encoder&lt;/b&gt;&lt;br&gt;7 Lapis CNN&lt;br&gt;Frame 20 ms (50 Hz)&lt;br&gt;&lt;b&gt;[FROZEN]&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=1.8;fontFamily=Poppins;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="400" y="140" width="155" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="n4" value="&lt;b&gt;Proyeksi Fitur&lt;/b&gt;&lt;br&gt;Linear 512 → 1024&lt;br&gt;+ SpecAugment&lt;br&gt;(mask_time = 0,05)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.8;fontFamily=Poppins;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="585" y="140" width="155" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="n5" value="&lt;b&gt;Context Network&lt;/b&gt;&lt;br&gt;24 Lapis Transformer&lt;br&gt;Hidden = 1024&lt;br&gt;Layerdrop 0,1 · Drop 0,1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;strokeWidth=1.8;fontFamily=Poppins;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="770" y="140" width="165" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="n6" value="&lt;b&gt;CTC Linear Head&lt;/b&gt;&lt;br&gt;1024 → 28 Simbol&lt;br&gt;a–z, -, ', |, PAD, UNK&lt;br&gt;Log-Softmax / Frame" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.8;fontFamily=Poppins;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="965" y="140" width="155" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="n7" value="&lt;b&gt;CTC Decoder&lt;/b&gt;&lt;br&gt;Greedy / Beam Search&lt;br&gt;Beam width = 50&lt;br&gt;α = 0,5 · β = 1,0" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.8;fontFamily=Poppins;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1190" y="140" width="175" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="n8" value="&lt;b&gt;Output Teks&lt;/b&gt;&lt;br&gt;Transkripsi Sunda&lt;br&gt;(huruf kecil, é→e)&lt;br&gt;Evaluasi WER / CER" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1.8;fontFamily=Poppins;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1415" y="140" width="145" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="b1" value="&lt;b&gt;Data Latih &amp;amp; Normalisasi Teks&lt;/b&gt;&lt;br&gt;7 Penutur K06 (~80 mnt) + 8 Penutur K04 (78 mnt)&lt;br&gt;Penyelarasan skrip S01–S06 (413 segmen)&lt;br&gt;Huruf kecil · é→e · buang [NAME]/[unclear]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1.6;fontFamily=Poppins;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="380" y="370" width="330" height="115" as="geometry"/>
+        </mxCell>
+        <mxCell id="b2" value="&lt;b&gt;Pelatihan Fine-Tuning (CTC Loss)&lt;/b&gt;&lt;br&gt;AdamW · Cosine LR 2e-4 · Warmup 10% · 30 Epoch&lt;br&gt;Effective Batch 16 · bf16/fp16 · patience = 0&lt;br&gt;Checkpoint terbaik: Validation WER terendah" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1.8;fontFamily=Poppins;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="750" y="370" width="370" height="115" as="geometry"/>
+        </mxCell>
+        <mxCell id="b3" value="&lt;b&gt;4-Gram KenLM&lt;/b&gt;&lt;br&gt;lm.arpa (lmplz -o 4)&lt;br&gt;Teks latih fold (K06 + K04)&lt;br&gt;Exp 4: -2,65% WER" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=1.8;fontFamily=Poppins;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="370" width="215" height="115" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="n1" target="n2" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#475569;strokeWidth=1.8;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="n2" target="n3" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#475569;strokeWidth=1.8;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="n3" target="n4" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#475569;strokeWidth=1.8;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="n4" target="n5" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#475569;strokeWidth=1.8;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="n5" target="n6" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#475569;strokeWidth=1.8;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="n6" target="n7" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#475569;strokeWidth=1.8;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="n7" target="n8" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#475569;strokeWidth=1.8;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="eb1" edge="1" parent="1" source="b1" target="b2" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#475569;strokeWidth=1.6;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="eb2" value="Logits" edge="1" parent="1" source="n6" target="b2" style="edgeStyle=orthogonalEdgeStyle;dashed=1;strokeColor=#b85450;strokeWidth=1.6;fontFamily=Poppins;fontSize=11;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="eb3" value="Backprop" edge="1" parent="1" source="b2" target="n5" style="edgeStyle=orthogonalEdgeStyle;dashed=1;strokeColor=#b85450;strokeWidth=1.6;fontFamily=Poppins;fontSize=11;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="eb4" value="Rescoring LM" edge="1" parent="1" source="b3" target="n7" style="edgeStyle=orthogonalEdgeStyle;dashed=1;strokeColor=#b45309;strokeWidth=1.6;fontFamily=Poppins;fontSize=11;"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

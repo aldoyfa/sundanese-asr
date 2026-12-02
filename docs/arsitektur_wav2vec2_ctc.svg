@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="580" viewBox="0 0 1600 580">
+  <defs>
+    <style>
+      .title { font-family: 'Poppins', 'DejaVu Sans', Arial, sans-serif; font-size: 22px; font-weight: 700; fill: #1e293b; }
+      .subtitle { font-family: 'Poppins', 'DejaVu Sans', Arial, sans-serif; font-size: 13px; fill: #64748b; }
+      .grp { font-family: 'Poppins', 'DejaVu Sans', Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #334155; }
+      .bt { font-family: 'Poppins', 'DejaVu Sans', Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .bs { font-family: 'Poppins', 'DejaVu Sans', Arial, sans-serif; font-size: 12px; fill: #334155; }
+      .bm { font-family: 'Poppins', 'DejaVu Sans', Arial, sans-serif; font-size: 11px; fill: #475569; }
+      .badge { font-family: 'Poppins', 'DejaVu Sans', Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #9a3412; }
+      .edge-lbl { font-family: 'Poppins', 'DejaVu Sans', Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #475569; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b85450"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <!-- Clean white background -->
+  <rect width="1600" height="580" fill="#ffffff"/>
+
+  <!-- Header -->
+  <text x="40" y="44" class="title">Arsitektur Sistem ASR Bahasa Sunda — wav2vec 2.0 (XLS-R 300M) + CTC</text>
+  <text x="40" y="66" class="subtitle">IF4071 Pemrosesan Ucapan · Kelompok 6 · 5-Fold Speaker-Independent CV · Terbaik: WER 46,44% / CER 18,25% (Baca: 34,5%)</text>
+
+  <!-- Dashed Group: wav2vec 2.0 XLS-R 300M -->
+  <rect x="378" y="96" width="764" height="218" rx="10" fill="#f8fafc" stroke="#6c8ebf" stroke-width="1.6" stroke-dasharray="7,5"/>
+  <text x="394" y="120" class="grp">wav2vec 2.0 — XLS-R 300M (~315M Parameter, Pretrained 128 Bahasa / 436rb Jam)</text>
+
+  <!-- Dashed Group: Decoding -->
+  <rect x="1174" y="96" width="212" height="218" rx="10" fill="#f7fcf7" stroke="#82b366" stroke-width="1.6" stroke-dasharray="7,5"/>
+  <text x="1190" y="120" class="grp">Decoding</text>
+
+  <!-- 1. Input Audio -->
+  <rect x="36" y="158" width="144" height="114" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="1.8"/>
+  <text x="108" y="192" text-anchor="middle" class="bt">Input Audio</text>
+  <text x="108" y="214" text-anchor="middle" class="bs">WAV 16 kHz</text>
+  <text x="108" y="232" text-anchor="middle" class="bs">Mono, 16-bit</text>
+  <text x="108" y="252" text-anchor="middle" class="bm">2,85–14,99 dtk</text>
+
+  <!-- 2. Feature Extractor -->
+  <rect x="210" y="158" width="144" height="114" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.8"/>
+  <text x="282" y="192" text-anchor="middle" class="bt">Preprocessing</text>
+  <text x="282" y="214" text-anchor="middle" class="bs">Normalisasi Audio</text>
+  <text x="282" y="232" text-anchor="middle" class="bm">Mean 0, Varians 1</text>
+  <text x="282" y="250" text-anchor="middle" class="bm">FeatureExtractor</text>
+
+  <!-- 3. CNN Feature Encoder (Frozen) -->
+  <rect x="396" y="158" width="156" height="114" rx="8" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.8"/>
+  <text x="474" y="186" text-anchor="middle" class="bt">Feature Encoder</text>
+  <text x="474" y="207" text-anchor="middle" class="bs">7 Lapis CNN</text>
+  <text x="474" y="225" text-anchor="middle" class="bm">Frame 20 ms (50 Hz)</text>
+  <rect x="418" y="238" width="112" height="22" rx="4" fill="#fed7aa" stroke="#d79b00" stroke-width="1"/>
+  <text x="474" y="253" text-anchor="middle" class="badge">FROZEN (Beku)</text>
+
+  <!-- 4. Feature Projection + SpecAugment -->
+  <rect x="582" y="158" width="158" height="114" rx="8" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.8"/>
+  <text x="661" y="188" text-anchor="middle" class="bt">Proyeksi Fitur</text>
+  <text x="661" y="210" text-anchor="middle" class="bs">Linear 512 → 1024</text>
+  <text x="661" y="228" text-anchor="middle" class="bm">+ SpecAugment</text>
+  <text x="661" y="246" text-anchor="middle" class="bm">(mask_time = 0,05)</text>
+
+  <!-- 5. Transformer Context Network -->
+  <rect x="770" y="158" width="166" height="114" rx="8" fill="#e1d5e7" stroke="#9673a6" stroke-width="1.8"/>
+  <text x="853" y="188" text-anchor="middle" class="bt">Context Network</text>
+  <text x="853" y="210" text-anchor="middle" class="bs">24 Lapis Transformer</text>
+  <text x="853" y="228" text-anchor="middle" class="bm">Hidden = 1024</text>
+  <text x="853" y="246" text-anchor="middle" class="bm">Layerdrop 0,1 · Drop 0,1</text>
+
+  <!-- 6. CTC Head -->
+  <rect x="966" y="158" width="158" height="114" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1.8"/>
+  <text x="1045" y="188" text-anchor="middle" class="bt">CTC Linear Head</text>
+  <text x="1045" y="210" text-anchor="middle" class="bs">1024 → 28 Simbol</text>
+  <text x="1045" y="228" text-anchor="middle" class="bm">a–z, -, ', |, PAD, UNK</text>
+  <text x="1045" y="246" text-anchor="middle" class="bm">Log-Softmax / Frame</text>
+
+  <!-- 7. CTC Decoder -->
+  <rect x="1192" y="158" width="176" height="114" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1.8"/>
+  <text x="1280" y="188" text-anchor="middle" class="bt">CTC Decoder</text>
+  <text x="1280" y="210" text-anchor="middle" class="bs">Greedy / Beam Search</text>
+  <text x="1280" y="228" text-anchor="middle" class="bm">Beam width = 50</text>
+  <text x="1280" y="246" text-anchor="middle" class="bm">α = 0,5 · β = 1,0</text>
+
+  <!-- 8. Output Text -->
+  <rect x="1418" y="158" width="146" height="114" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="1.8"/>
+  <text x="1491" y="192" text-anchor="middle" class="bt">Output Teks</text>
+  <text x="1491" y="214" text-anchor="middle" class="bs">Transkripsi Sunda</text>
+  <text x="1491" y="232" text-anchor="middle" class="bm">(huruf kecil, é→e)</text>
+  <text x="1491" y="252" text-anchor="middle" class="bm">Evaluasi WER / CER</text>
+
+  <!-- Main horizontal arrows -->
+  <line x1="180" y1="215" x2="208" y2="215" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="354" y1="215" x2="394" y2="215" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="552" y1="215" x2="580" y2="215" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="740" y1="215" x2="768" y2="215" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="936" y1="215" x2="964" y2="215" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1124" y1="215" x2="1190" y2="215" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1368" y1="215" x2="1416" y2="215" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Bottom Left: Data Latih & Normalisasi Teks -->
+  <rect x="378" y="388" width="330" height="122" rx="8" fill="#f5f5f5" stroke="#666666" stroke-width="1.6"/>
+  <text x="543" y="416" text-anchor="middle" class="bt">Data Latih &amp; Normalisasi Teks (Per Fold)</text>
+  <text x="543" y="438" text-anchor="middle" class="bs">7 Penutur K06 (~80 mnt) + 8 Penutur K04 (78 mnt)</text>
+  <text x="543" y="458" text-anchor="middle" class="bm">Penyelarasan skrip S01–S06 (413 segmen)</text>
+  <text x="543" y="476" text-anchor="middle" class="bm">Huruf kecil · é→e · angka dieja · buang [NAME]</text>
+  <text x="543" y="494" text-anchor="middle" class="bm">Validasi (1 penutur) &amp; Uji (2 penutur) 100% K06</text>
+
+  <!-- Bottom Center: CTC Loss / Fine-Tuning -->
+  <rect x="752" y="388" width="372" height="122" rx="8" fill="#f8cecc" stroke="#b85450" stroke-width="1.8"/>
+  <text x="938" y="416" text-anchor="middle" class="bt">Pelatihan Fine-Tuning (CTC Loss)</text>
+  <text x="938" y="438" text-anchor="middle" class="bs">AdamW · Cosine LR 2e-4 · Warmup 10% · 30 Epoch</text>
+  <text x="938" y="458" text-anchor="middle" class="bm">Effective Batch 16 (8 × accum 2) · Weight Decay 0,005</text>
+  <text x="938" y="476" text-anchor="middle" class="bm">bf16 (L4) / fp16 (T4) · Gradient Checkpointing · patience = 0</text>
+  <text x="938" y="494" text-anchor="middle" class="bm">Checkpoint terbaik dipilih berdasarkan Validation WER terendah</text>
+
+  <!-- Bottom Right: 4-Gram KenLM -->
+  <rect x="1174" y="388" width="212" height="122" rx="8" fill="#fff2cc" stroke="#d6b656" stroke-width="1.8"/>
+  <text x="1280" y="416" text-anchor="middle" class="bt">4-Gram KenLM</text>
+  <text x="1280" y="438" text-anchor="middle" class="bs">lm.arpa (lmplz -o 4)</text>
+  <text x="1280" y="458" text-anchor="middle" class="bm">Dilatih dari teks latih</text>
+  <text x="1280" y="476" text-anchor="middle" class="bm">fold terkait (K06 + K04)</text>
+  <text x="1280" y="494" text-anchor="middle" class="bm">Exp 4: -2,65% WER</text>
+
+  <!-- Bottom Arrows -->
+  <!-- Data Latih -> CTC Loss -->
+  <line x1="708" y1="449" x2="750" y2="449" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <!-- CTC Head -> CTC Loss (logits down) & Backprop up to Transformer -->
+  <path d="M 1045 272 L 1045 386" fill="none" stroke="#b85450" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrow-red)"/>
+  <text x="1055" y="346" class="edge-lbl" fill="#b85450">Logits</text>
+  <path d="M 853 388 L 853 274" fill="none" stroke="#b85450" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrow-red)"/>
+  <text x="772" y="346" class="edge-lbl" fill="#b85450">Backprop</text>
+  <!-- KenLM -> CTC Decoder -->
+  <path d="M 1280 388 L 1280 274" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrow-amber)"/>
+  <text x="1290" y="346" class="edge-lbl" fill="#b45309">Rescoring LM</text>
+  <!-- Data Latih -> KenLM (routed cleanly underneath) -->
+  <path d="M 543 510 L 543 546 L 1280 546 L 1280 512" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <text x="910" y="540" text-anchor="middle" class="edge-lbl">Teks Latih Fold (Nol Kebocoran ke Val/Test)</text>
+</svg>
